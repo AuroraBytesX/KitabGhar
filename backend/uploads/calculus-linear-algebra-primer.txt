@@ -1,0 +1,28 @@
+====================================================================
+KITABGHAR OPEN-SOURCE DIGITAL EDITION
+Title:    Calculus & Linear Algebra Primer
+Author:   OpenSTEM Collective
+Year:     2025
+License:  Open Source / Educational MVP Edition (CC-BY-4.0)
+====================================================================
+
+Student-friendly open textbook explaining vectors, matrix transformations, eigenvalues, derivatives, and integrals visually for engineering and CS majors.
+
+=== Chapter 1: Vectors as Arrows and Data ===
+
+A vector in R^n is simultaneously a geometric displacement and a list of measurements—such as book ratings across genres. Vector addition stacks journeys tip-to-tail, while the dot product measures alignment: two perpendicular vectors have a dot product of zero.
+
+In recommendation engines, cosine similarity divides the dot product by vector lengths to discover which readers share similar tastes regardless of how many books they have rated.
+
+=== Chapter 2: Matrices & Linear Transformations ===
+
+Every m x n matrix encodes a linear transformation that stretches, rotates, or projects space while keeping grid lines parallel and evenly spaced. Matrix multiplication composes two transformations into one.
+
+Eigenvectors reveal the special directions that a transformation only scales without rotating—central to structural vibration analysis, PageRank, and Principal Component Analysis.
+
+=== Chapter 3: Rates of Change & Accumulation ===
+
+The derivative f'(x) captures instantaneous slope—how fast loss decreases when adjusting a parameter by a tiny step. The definite integral sums infinitely thin slices to compute total distance, probability, or area under a curve. The Fundamental Theorem of Calculus unites both operations as exact inverses.
+
+====================================================================
+End of "Calculus & Linear Algebra Primer" — KitabGhar Digital Library

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Console - KitabGhar</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">KitabGhar <span>Digital Library</span></a>
+      <div class="nav-links" id="nav-links"></div>
+    </div>
+  </nav>
+
+  <main class="container" id="adminMain">
+    <section class="hero">
+      <div>
+        <h1>Platform Admin Console</h1>
+        <p>System Administrator control panel: moderate all catalog books, manage genres, assign user roles, and audit purchase orders.</p>
+      </div>
+    </section>
+
+    <div class="stats-grid" id="adminStatsGrid"></div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:22px;margin:22px 0;">
+      <div class="panel">
+        <h3 style="margin-bottom:12px;">Add New Genre / Category</h3>
+        <div id="catMsg" class="msg"></div>
+        <form id="categoryForm">
+          <div class="form-group">
+            <label for="catName">Genre Name</label>
+            <input type="text" id="catName" required placeholder="e.g., Biography &amp; Memoirs" />
+          </div>
+          <div class="form-group">
+            <label for="catDesc">Description</label>
+            <input type="text" id="catDesc" placeholder="Short description for readers" />
+          </div>
+          <button type="submit" class="btn">Create Genre</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-bottom:12px;">Registered Users &amp; Roles</h3>
+        <div id="userMsg" class="msg"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Name</th><th>Email</th><th>Role</th></tr>
+            </thead>
+            <tbody id="usersTable">
+              <tr><td colspan="3" class="muted">Loading users...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:24px;">
+      <h3>All Catalog Ebooks (Moderation)</h3>
+      <div id="bookMsg" class="msg" style="margin-top:10px;"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Title</th>
+              <th>Author</th>
+              <th>Genre</th>
+              <th>Source</th>
+              <th>Price</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminBooksTable">
+            <tr><td colspan="7" class="muted">Loading catalog...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:44px;">
+      <h3>All Store Transactions</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Receipt Ref</th><th>Customer</th><th>Book</th><th>Method</th><th>Amount</th><th>Date</th></tr>
+          </thead>
+          <tbody id="adminOrdersTable">
+            <tr><td colspan="6" class="muted">No orders recorded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">KitabGhar &copy; 2026 &mdash; Platform Admin Module</div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

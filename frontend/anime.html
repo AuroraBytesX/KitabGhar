@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anime, Light Novels &amp; Fan-Fiction - KitabGhar</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">KitabGhar <span>Digital Library</span></a>
+      <div class="nav-links" id="nav-links"></div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="anime-banner">
+      <div>
+        <span class="badge badge-owned" style="margin-bottom:8px;">Custom Library Wing</span>
+        <h1>Anime, Light Novels &amp; Fan-Fiction</h1>
+        <p class="muted" style="max-width:640px;">
+          Read original serialized anime light novels and fan-fiction right inside KitabGhar, or browse live Manga &amp; Light Novels via the AniList API (opens on AniList to explore chapters &amp; details).
+        </p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn" href="author.html">Write Fan-Fic / Light Novel</a>
+      </div>
+    </section>
+
+    <div class="genre-bar" id="animeFilterBar" style="margin-top:18px;">
+      <button class="chip active" data-filter="all">All Anime &amp; Fan-Fic</button>
+      <button class="chip" data-filter="9">Anime &amp; Light Novels</button>
+      <button class="chip" data-filter="10">Fan-Fiction Archive</button>
+      <button class="chip" data-filter="6">Sci-Fi &amp; Fantasy</button>
+    </div>
+
+    <div class="section-head" style="margin-top:10px;">
+      <h2>Readable in KitabGhar</h2>
+      <span id="localAnimeCount"></span>
+    </div>
+    <div id="localAnimeGrid" class="book-grid"></div>
+
+    <div class="section-head">
+      <h2>Live Manga &amp; Light Novels (AniList API)</h2>
+      <span id="aniCount">Powered by AniList Public GraphQL</span>
+    </div>
+    <div class="toolbar">
+      <div class="search-wrap">
+        <input type="text" id="aniSearchInput" autocomplete="off" placeholder="Search Manga or Light Novels (e.g., Solo Leveling, Sword Art Online, One Piece)..." />
+        <div class="suggest-menu" id="aniSuggestMenu"></div>
+      </div>
+      <select id="aniFormat">
+        <option value="">Manga &amp; Light Novels</option>
+        <option value="NOVEL">Light Novels Only</option>
+      </select>
+      <select id="aniGenre">
+        <option value="">All Anime Genres</option>
+        <option value="Fantasy">Fantasy</option>
+        <option value="Action">Action</option>
+        <option value="Sci-Fi">Sci-Fi</option>
+        <option value="Mystery">Mystery</option>
+        <option value="Slice of Life">Slice of Life</option>
+        <option value="Romance">Romance</option>
+      </select>
+      <button class="btn" id="aniSearchBtn">Explore</button>
+    </div>
+    <div id="aniGrid" class="book-grid"></div>
+    <div id="aniPager" style="display:flex;justify-content:center;gap:12px;margin-bottom:40px;align-items:center;"></div>
+  </main>
+
+  <footer>
+    <div class="container">KitabGhar &copy; 2026 &mdash; Anime, Light Novels &amp; Fan-Fiction Wing</div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/anime.js"></script>
+</body>
+</html>

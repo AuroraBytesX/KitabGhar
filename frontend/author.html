@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Author Studio - KitabGhar</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">KitabGhar <span>Digital Library</span></a>
+      <div class="nav-links" id="nav-links"></div>
+    </div>
+  </nav>
+
+  <main class="container" id="authorMain">
+    <section class="hero">
+      <div>
+        <h1>Author Publishing Studio</h1>
+        <p>Write original stories, anime light novels, fan-fiction, or technical guides directly in your browser—or upload an ebook file and set Free or Paid pricing.</p>
+      </div>
+      <div class="hero-meta">
+        <div><strong id="authorTotalBooks">0</strong>Published Books</div>
+        <div><strong id="authorTotalReviews">0</strong>Reader Reviews</div>
+      </div>
+    </section>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:22px;margin:22px 0;">
+      <div class="panel">
+        <h3 style="margin-bottom:6px;">Publish a New Ebook</h3>
+        <p class="muted" style="font-size:0.84rem;margin-bottom:14px;">Choose either the built-in Chapter Writer or upload a file from your computer.</p>
+        <div id="msg" class="msg"></div>
+        <form id="authorForm" enctype="multipart/form-data">
+          <div class="form-group">
+            <label for="title">Book / Story Title *</label>
+            <input type="text" id="title" required placeholder="e.g., Moonlight Over Neo-Tokyo" />
+          </div>
+          <div class="form-group">
+            <label for="authorName">Pen Name / Author *</label>
+            <input type="text" id="authorName" required />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="form-group">
+              <label for="category">Genre</label>
+              <select id="category"></select>
+            </div>
+            <div class="form-group">
+              <label for="price">Price (&#8377;, 0 = Free Open Source)</label>
+              <input type="number" id="price" min="0" step="1" value="0" />
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="form-group">
+              <label for="published_year">Year</label>
+              <input type="text" id="published_year" value="2026" />
+            </div>
+            <div class="form-group">
+              <label for="cover_color">Cover Palette</label>
+              <select id="cover_color">
+                <option value="#0F5C54">Deep Teal</option>
+                <option value="#881337">Crimson Anime</option>
+                <option value="#4C1D95">Royal Violet</option>
+                <option value="#1E3A5F">Midnight Navy</option>
+                <option value="#7C2D12">Terracotta</option>
+                <option value="#0369A1">Ocean Blue</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="description">Synopsis / Blurb</label>
+            <textarea id="description" placeholder="Introduce your characters, premise, or key topics..."></textarea>
+          </div>
+
+          <div class="mode-tabs" id="publishInputTabs" style="margin-top:4px;margin-bottom:14px;">
+            <button type="button" class="mode-tab active" data-mode="write">Write Chapters Directly</button>
+            <button type="button" class="mode-tab" data-mode="file">Upload File (TXT/PDF/EPUB)</button>
+          </div>
+
+          <div id="writeModeBox" class="form-group">
+            <label for="contentText">Manuscript (use <code>=== Chapter Title ===</code> to split chapters)</label>
+            <textarea id="contentText" style="min-height:170px;" placeholder="=== Chapter 1: Awakening ===&#10;&#10;Write your opening chapter here...&#10;&#10;=== Chapter 2: The Next Step ===&#10;&#10;Continue your story..."></textarea>
+          </div>
+
+          <div id="fileModeBox" class="form-group" style="display:none;">
+            <label for="ebook">Ebook File (TXT / MD / PDF / EPUB / MOBI, max 20MB)</label>
+            <input type="file" id="ebook" accept=".pdf,.epub,.mobi,.txt,.md" />
+          </div>
+
+          <button type="submit" class="btn">Publish to KitabGhar</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-bottom:10px;">Your Published Catalog</h3>
+        <p class="muted" style="font-size:0.84rem;margin-bottom:12px;">Books you publish appear instantly in Browse (and in Anime &amp; Fan-Fic if tagged under those genres).</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Genre</th>
+                <th>Price</th>
+                <th>Reviews</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="authorBooksTable">
+              <tr><td colspan="5" class="muted">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">KitabGhar &copy; 2026 &mdash; Author Publishing Module</div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/author.js"></script>
+</body>
+</html>

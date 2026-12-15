@@ -1,0 +1,12 @@
+﻿# Dependencies
+backend/node_modules/
+node_modules/
+
+# Runtime SQLite DB (auto-created & seeded on server start)
+database/*.db
+
+# Environment & OS files
+.env
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,136 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KitabGhar - Digital Ebook Library &amp; Store</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">KitabGhar <span>Digital Library</span></a>
+      <div class="nav-links" id="nav-links"></div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1>Discover, Read &amp; Collect Ebooks</h1>
+        <p>Browse unabridged classics in KitabGhar, stream public-domain books from Project Gutenberg, or explore commercial bookstore releases across every genre.</p>
+        <div class="mode-tabs" id="sourceTabs">
+          <button class="mode-tab active" data-mode="local">KitabGhar Library</button>
+          <button class="mode-tab" data-mode="gutendex">Global Open-Source (Gutenberg)</button>
+          <button class="mode-tab" data-mode="commercial">Commercial Store (Open Library)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Local Catalog View -->
+    <div id="localView">
+      <div class="toolbar">
+        <div class="search-wrap">
+          <input type="text" id="searchInput" autocomplete="off" placeholder="Search by title, author, or topic (e.g., Meditations, Marcus Aurelius, Philosophy)..." />
+          <div class="suggest-menu" id="localSuggestMenu"></div>
+        </div>
+        <select id="pricingFilter" aria-label="Filter by pricing">
+          <option value="">All Editions</option>
+          <option value="free">Open Source (Free)</option>
+          <option value="paid">Paid Store Editions</option>
+        </select>
+        <select id="sortFilter" aria-label="Sort books">
+          <option value="newest">Newest First</option>
+          <option value="rating">Top Rated</option>
+          <option value="title">Title A-Z</option>
+          <option value="price_asc">Price: Low to High</option>
+        </select>
+        <button class="btn" id="searchBtn">Search</button>
+      </div>
+
+      <div class="genre-bar" id="genreBar">
+        <button class="chip active" data-cat="">All Genres</button>
+      </div>
+
+      <section id="recSection" style="display:none;">
+        <div class="section-head">
+          <h2 id="recHeading">Featured Collection</h2>
+          <span id="recSub">Full-length editions across genres</span>
+        </div>
+        <div id="recContainer" class="rec-grid"></div>
+      </section>
+
+      <div class="section-head">
+        <h2 id="catalogHeading">Library Catalog</h2>
+        <span id="catalogCount"></span>
+      </div>
+      <div id="booksContainer" class="book-grid"></div>
+    </div>
+
+    <!-- Global Open-Source (Project Gutenberg) View -->
+    <div id="gutendexView" style="display:none;">
+      <div class="toolbar">
+        <div class="search-wrap">
+          <input type="text" id="gutenSearchInput" autocomplete="off" placeholder="Search any public-domain book or author (e.g., Meditations, Sherlock Holmes, Marcus Aurelius)..." />
+          <div class="suggest-menu" id="gutenSuggestMenu"></div>
+        </div>
+        <select id="gutenTopic">
+          <option value="">All Open-Source Topics</option>
+          <option value="fiction">Fiction &amp; Literature</option>
+          <option value="science">Science</option>
+          <option value="philosophy">Philosophy</option>
+          <option value="history">History</option>
+          <option value="mystery">Mystery &amp; Detective</option>
+          <option value="fantasy">Fantasy &amp; Sci-Fi</option>
+        </select>
+        <button class="btn" id="gutenSearchBtn">Search Open-Source</button>
+      </div>
+      <div class="section-head">
+        <h2>Project Gutenberg Live Open-Source Archive</h2>
+        <span id="gutenCount">Loading live archive...</span>
+      </div>
+      <div id="gutenMsg" class="msg"></div>
+      <div id="gutenContainer" class="book-grid"></div>
+      <div id="gutenPager" style="display:flex;justify-content:center;gap:12px;margin-bottom:40px;align-items:center;"></div>
+    </div>
+
+    <!-- Commercial Bookstore (Open Library API) View -->
+    <div id="commercialView" style="display:none;">
+      <div class="toolbar">
+        <div class="search-wrap">
+          <input type="text" id="commSearchInput" autocomplete="off" placeholder="Search any commercial book, author, or ISBN (e.g., Rich Dad Poor Dad, Clean Code, Dune)..." />
+          <div class="suggest-menu" id="commSuggestMenu"></div>
+        </div>
+        <button class="btn" id="commSearchBtn">Search Storefront</button>
+      </div>
+      <div class="genre-bar" id="commGenreBar">
+        <button class="chip active" data-subject="">All Store Genres</button>
+        <button class="chip" data-subject="fiction">Fiction</button>
+        <button class="chip" data-subject="science_fiction">Sci-Fi &amp; Fantasy</button>
+        <button class="chip" data-subject="mystery">Mystery &amp; Thriller</button>
+        <button class="chip" data-subject="philosophy">Philosophy</button>
+        <button class="chip" data-subject="science">Science</button>
+        <button class="chip" data-subject="computer_science">Technology</button>
+        <button class="chip" data-subject="mathematics">Education</button>
+        <button class="chip" data-subject="self_help">Self-Help</button>
+        <button class="chip" data-subject="manga">Manga &amp; Light Novels</button>
+      </div>
+      <div class="section-head">
+        <h2>Commercial Bookstore Catalog</h2>
+        <span id="commCount">Powered by Open Library API</span>
+      </div>
+      <div id="commMsg" class="msg"></div>
+      <div id="commContainer" class="book-grid"></div>
+      <div id="commPager" style="display:flex;justify-content:center;gap:12px;margin-bottom:40px;align-items:center;"></div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">KitabGhar &copy; 2026 &mdash; Ebook Management System</div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Library - KitabGhar</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">KitabGhar <span>Digital Library</span></a>
+      <div class="nav-links" id="nav-links"></div>
+    </div>
+  </nav>
+
+  <main class="container" id="libraryMain">
+    <section class="hero">
+      <div>
+        <h1>My Personal Library</h1>
+        <p>Your saved ebooks, reading progress, and unlocked editions in one shelf.</p>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <h2>Reading Shelf</h2>
+      <span id="shelfCount"></span>
+    </div>
+    <div id="shelfGrid" class="book-grid"></div>
+
+    <div class="panel" style="margin-bottom:44px;">
+      <h3>Purchase &amp; Unlock History</h3>
+      <p class="muted" style="font-size:0.86rem;margin-top:4px;">Receipts recorded via MVP Demo Checkout.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Receipt Ref</th>
+              <th>Ebook</th>
+              <th>Method</th>
+              <th>Amount</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTable">
+            <tr><td colspan="5" class="muted">Loading receipts...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">KitabGhar &copy; 2026 &mdash; Ebook Management System (Open-Source MVP)</div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/library.js"></script>
+</body>
+</html>

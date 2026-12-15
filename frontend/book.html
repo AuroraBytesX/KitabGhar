@@ -1,0 +1,88 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book Details - KitabGhar</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">KitabGhar <span>Digital Library</span></a>
+      <div class="nav-links" id="nav-links"></div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div style="margin-top:20px;"><a href="index.html">&larr; Back to Catalog</a></div>
+    <div id="actionMsg" class="msg" style="margin-top:12px;"></div>
+    <div id="bookDetail" class="detail"></div>
+
+    <div class="panel" id="reviewsPanel" style="display:none;margin-bottom:44px;">
+      <h3>Author Book Reviews</h3>
+      <div id="reviewsList" class="reviews"></div>
+      <hr style="margin:20px 0; border:none; border-top:1px solid var(--border);" />
+      <h4 style="margin-bottom:10px;">Add or Update Your Review</h4>
+      <div id="reviewMsg" class="msg"></div>
+      <form id="reviewForm">
+        <div class="form-group">
+          <label for="rating">Rating (1-5)</label>
+          <select id="rating" required>
+            <option value="5">5 - Excellent</option>
+            <option value="4">4 - Good</option>
+            <option value="3">3 - Average</option>
+            <option value="2">2 - Fair</option>
+            <option value="1">1 - Needs Work</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="comment">Comment (optional)</label>
+          <textarea id="comment" placeholder="Share what you liked about this book..."></textarea>
+        </div>
+        <button type="submit" class="btn">Submit Review</button>
+      </form>
+      <p id="reviewLoginNote" class="muted" style="display:none;margin-top:10px;">Please <a href="login.html">login</a> to leave a rating or review.</p>
+    </div>
+  </main>
+
+  <!-- Demo Payment Checkout Modal -->
+  <div id="checkoutModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3>Demo Checkout</h3>
+          <p class="muted" style="font-size:0.84rem;" id="checkoutBookTitle"></p>
+        </div>
+        <button class="close-btn" id="closeModalBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="demo-notice">
+        <strong>MVP Placeholder Gateway:</strong> Simulates a SQL-backed purchase order without charging real money. Ready to swap with Razorpay or Stripe in production.
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+        <span class="muted">Edition Total</span>
+        <strong style="font-size:1.2rem;font-family:var(--serif);" id="checkoutPrice"></strong>
+      </div>
+      <div class="pay-tabs">
+        <button type="button" class="pay-tab active" data-method="demo_upi">UPI (Demo)</button>
+        <button type="button" class="pay-tab" data-method="demo_card">Card (Demo)</button>
+        <button type="button" class="pay-tab" data-method="demo_netbanking">NetBanking</button>
+      </div>
+      <div id="payMethodFields" class="form-group">
+        <label for="payInput">Demo UPI ID</label>
+        <input type="text" id="payInput" value="reader@okkitab" />
+      </div>
+      <div id="checkoutMsg" class="msg"></div>
+      <button type="button" class="btn" style="width:100%;" id="confirmPayBtn">Complete Demo Purchase</button>
+    </div>
+  </div>
+
+  <footer>
+    <div class="container">KitabGhar &copy; 2026 &mdash; Ebook Management System (Open-Source MVP)</div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/book.js"></script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reader - KitabGhar</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="reader-body">
+  <header class="reader-bar">
+    <div class="container reader-bar-inner">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+        <a id="backToBook" class="btn btn-outline btn-sm" href="index.html">&larr; Back</a>
+        <div style="min-width:0;">
+          <strong id="readerTitle" style="font-family:var(--serif);font-size:1rem;">Loading...</strong>
+          <div id="readerAuthor" class="muted" style="font-size:0.78rem;"></div>
+        </div>
+      </div>
+
+      <div class="reader-controls">
+        <select id="chapterSelect" aria-label="Chapter"></select>
+        <button class="btn btn-outline btn-sm" id="fontDec" title="Decrease font size">A-</button>
+        <button class="btn btn-outline btn-sm" id="fontInc" title="Increase font size">A+</button>
+        <select id="themeSelect" aria-label="Reader theme">
+          <option value="paper">Paper</option>
+          <option value="sepia">Sepia</option>
+          <option value="night">Night</option>
+        </select>
+        <button class="btn btn-outline btn-sm" id="downloadPdfBtn" style="display:none;">Download PDF</button>
+        <button class="btn btn-soft btn-sm" id="bookmarkBtn" style="display:none;">Save Progress</button>
+        <button type="button" id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle theme"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="reader-surface" id="readerSurface">
+    <div class="empty">Opening book...</div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/reader.js"></script>
+</body>
+</html>

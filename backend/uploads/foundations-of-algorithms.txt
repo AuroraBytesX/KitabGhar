@@ -1,0 +1,33 @@
+====================================================================
+KITABGHAR OPEN-SOURCE DIGITAL EDITION
+Title:    Foundations of Algorithms & Data Structures
+Author:   KitabGhar Open Press
+Year:     2026
+License:  Open Source / Educational MVP Edition (CC-BY-4.0)
+====================================================================
+
+Open-source computer science handbook covering asymptotic complexity, trees, hash tables, graph traversal, and dynamic programming with clean intuition.
+
+=== Chapter 1: Growth Rates & Big-O Intuition ===
+
+An algorithm is a finite recipe that transforms structured input into verified output. Measuring wall-clock seconds alone depends on CPU speed and background load; instead, asymptotic analysis asks how the number of elementary steps grows as input size N doubles.
+
+- O(1) Constant: Array index lookup or hash bucket access.
+- O(log N) Logarithmic: Binary search halving a sorted array at every comparison.
+- O(N log N) Linearithmic: Merge Sort and Heap Sort.
+- O(N^2) Quadratic: Nested pairwise comparisons that stall once N passes tens of thousands.
+
+=== Chapter 2: Hash Tables & Balanced Trees ===
+
+A hash table maps arbitrary keys—such as ISBN strings or user emails—into array slots using a deterministic hash function. With a healthy load factor under 0.75, lookup, insertion, and deletion run in expected O(1) time.
+
+When ordered range queries are required ("find all ebooks published between 2020 and 2026"), balanced search trees such as B-Trees and Red-Black Trees shine, guaranteeing O(log N) height even under adversarial insertion order—which is why relational databases like MySQL and SQLite rely on B+Tree indexes.
+
+=== Chapter 3: Graphs, BFS & Shortest Paths ===
+
+Graphs model relationships: prerequisite courses, citation networks, and recommendation engines. Breadth-First Search (BFS) explores layers outward using a queue, finding shortest paths in unweighted graphs.
+
+For weighted networks with non-negative costs, Dijkstra’s algorithm greedily expands the closest unvisited vertex via a min-priority queue, powering everything from road navigation to network packet routing.
+
+====================================================================
+End of "Foundations of Algorithms & Data Structures" — KitabGhar Digital Library

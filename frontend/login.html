@@ -1,0 +1,199 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login - KitabGhar</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">KitabGhar <span>Digital Library</span></a>
+      <div class="nav-links" id="nav-links"></div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="form-card" style="max-width:540px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+        <div>
+          <h2 id="authHeading" style="margin-bottom:2px;">Sign In</h2>
+          <p class="muted" style="font-size:0.86rem;" id="authSub">Access Reader Library, Author Studio, or Admin Console.</p>
+        </div>
+        <div class="mode-tabs" id="authModeTabs" style="margin-top:0;">
+          <button type="button" class="mode-tab active" data-mode="login">Sign In</button>
+          <button type="button" class="mode-tab" data-mode="register">New Account</button>
+        </div>
+      </div>
+
+      <div class="role-grid" id="roleSelector">
+        <div class="role-card active" data-role="user">
+          <strong>Reader</strong>
+          <span>Browse, Buy &amp; Read</span>
+        </div>
+        <div class="role-card" data-role="author">
+          <strong>Author</strong>
+          <span>Publish Stories</span>
+        </div>
+        <div class="role-card" data-role="admin">
+          <strong>Admin</strong>
+          <span>Manage Platform</span>
+        </div>
+      </div>
+
+      <div class="role-explain" id="roleExplain"></div>
+
+      <div id="msg" class="msg"></div>
+      <form id="authForm">
+        <div class="form-group" id="nameGroup" style="display:none;">
+          <label for="name">Full Name / Pen Name</label>
+          <input type="text" id="name" placeholder="Your name" />
+        </div>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" required placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" required minlength="6" placeholder="Your password" />
+        </div>
+        <button type="submit" class="btn" id="authSubmitBtn">Sign In as Reader</button>
+      </form>
+
+      <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+          <span class="muted" style="font-size:0.8rem;font-weight:600;">Demo Accounts (Inspect Any Role)</span>
+          <a class="btn btn-outline btn-sm" href="index.html">Continue as Guest Reader &rarr;</a>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;font-size:0.78rem;">
+          <button type="button" class="btn btn-soft btn-sm" onclick="quickDemo('user','user@kitabghar.com','user123')">
+            Fill Reader Demo
+          </button>
+          <button type="button" class="btn btn-soft btn-sm" onclick="quickDemo('author','author@kitabghar.com','author123')">
+            Fill Author Demo
+          </button>
+          <button type="button" class="btn btn-soft btn-sm" onclick="quickDemo('admin','admin@kitabghar.com','admin123')">
+            Fill Admin Demo
+          </button>
+        </div>
+        <div class="muted" style="font-size:0.75rem;margin-top:8px;line-height:1.5;">
+          Reader: <code>user@kitabghar.com</code> / <code>user123</code> &bull;
+          Author: <code>author@kitabghar.com</code> / <code>author123</code> &bull;
+          Admin: <code>admin@kitabghar.com</code> / <code>admin123</code>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    renderNav('login');
+    const qs = new URLSearchParams(window.location.search);
+    const nextUrl = qs.get('next');
+    let authMode = qs.get('mode') === 'register' ? 'register' : 'login';
+    let selectedRole = ['user', 'author', 'admin'].includes(qs.get('role')) ? qs.get('role') : 'user';
+
+    const ROLE_INFO = {
+      user: {
+        loginLabel: 'Sign In as Reader',
+        regLabel: 'Create Reader Account',
+        text: '<strong>Reader:</strong> Guests can browse &amp; read free open-source books anytime. Signing in saves bookmarks, reading progress, reviews, and Demo Checkout purchases to your library.',
+        defaultNext: 'index.html'
+      },
+      author: {
+        loginLabel: 'Sign In as Author',
+        regLabel: 'Create Author Account',
+        text: '<strong>Author Studio:</strong> Write chapters directly in-browser or upload PDF/EPUB/TXT ebooks, set Free or Paid pricing, and manage your published titles.',
+        defaultNext: 'author.html'
+      },
+      admin: {
+        loginLabel: 'Sign In as Admin',
+        regLabel: 'Admin Sign-In Only',
+        text: '<strong>Platform Administrator:</strong> Moderates all catalog books, creates genres, assigns user roles, and audits store transactions. (Admin accounts cannot be self-registered.)',
+        defaultNext: 'admin.html'
+      }
+    };
+
+    function syncAuthUI() {
+      if (authMode === 'register' && selectedRole === 'admin') {
+        selectedRole = 'user';
+      }
+      document.querySelectorAll('#authModeTabs .mode-tab').forEach((t) => {
+        t.classList.toggle('active', t.dataset.mode === authMode);
+      });
+      document.querySelectorAll('#roleSelector .role-card').forEach((c) => {
+        const isAdminCard = c.dataset.role === 'admin';
+        c.style.display = (authMode === 'register' && isAdminCard) ? 'none' : 'block';
+        c.classList.toggle('active', c.dataset.role === selectedRole);
+      });
+      document.getElementById('roleSelector').style.gridTemplateColumns =
+        authMode === 'register' ? '1fr 1fr' : 'repeat(3, 1fr)';
+
+      document.getElementById('authHeading').textContent = authMode === 'login' ? 'Sign In' : 'Create Account';
+      document.getElementById('nameGroup').style.display = authMode === 'register' ? 'block' : 'none';
+      document.getElementById('name').required = authMode === 'register';
+
+      const info = ROLE_INFO[selectedRole];
+      document.getElementById('roleExplain').innerHTML = info.text;
+      document.getElementById('authSubmitBtn').textContent = authMode === 'login' ? info.loginLabel : info.regLabel;
+    }
+
+    document.getElementById('authModeTabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('.mode-tab');
+      if (!tab) return;
+      authMode = tab.dataset.mode;
+      document.getElementById('msg').style.display = 'none';
+      syncAuthUI();
+    });
+
+    document.getElementById('roleSelector').addEventListener('click', (e) => {
+      const card = e.target.closest('.role-card');
+      if (!card) return;
+      selectedRole = card.dataset.role;
+      syncAuthUI();
+    });
+
+    function quickDemo(role, email, pass) {
+      authMode = 'login';
+      selectedRole = role;
+      syncAuthUI();
+      document.getElementById('email').value = email;
+      document.getElementById('password').value = pass;
+    }
+
+    syncAuthUI();
+
+    document.getElementById('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const name = document.getElementById('name').value.trim();
+
+      try {
+        if (authMode === 'register') {
+          const data = await api('/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({ name, email, password, role: selectedRole })
+          });
+          setAuth(data.token, data.user);
+          showMsg('msg', 'Account created! Entering KitabGhar...', 'success');
+          setTimeout(() => {
+            window.location.href = nextUrl || ROLE_INFO[data.user.role]?.defaultNext || 'index.html';
+          }, 500);
+        } else {
+          const data = await api('/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email, password })
+          });
+          setAuth(data.token, data.user);
+          window.location.href = nextUrl || ROLE_INFO[data.user.role]?.defaultNext || 'index.html';
+        }
+      } catch (err) {
+        showMsg('msg', err.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>
