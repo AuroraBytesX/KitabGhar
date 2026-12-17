@@ -59,17 +59,16 @@ async function loadBook() {
       ? `<li><span class="muted">External Source</span><a href="${escapeHtml(book.external_url)}" target="_blank" rel="noopener">View Original &nearr;</a></li>`
       : '';
 
-    const ratingLine = isAuthorOriginal
-      ? `<p style="margin-top:8px;">
-           <span class="rating">${book.review_count ? '&#9733; ' + book.avg_rating : 'Author Edition'}</span>
-           <span class="muted">(${book.review_count || 0} review${Number(book.review_count || 0) === 1 ? '' : 's'})</span>
-         </p>`
-      : '';
+    const ratingLine = `
+      <p style="margin-top:8px;">
+        <span class="rating">${book.review_count ? '&#9733; ' + book.avg_rating : 'Open for Reviews'}</span>
+        <span class="muted">(${book.review_count || 0} review${Number(book.review_count || 0) === 1 ? '' : 's'})</span>
+      </p>`;
 
-    // Show reviews panel ONLY for author-written / KitabGhar local books
+    // Show reviews panel for all books in the library
     const reviewsPanel = document.getElementById('reviewsPanel');
     if (reviewsPanel) {
-      reviewsPanel.style.display = isAuthorOriginal ? 'block' : 'none';
+      reviewsPanel.style.display = 'block';
     }
 
     container.innerHTML = `
@@ -314,7 +313,8 @@ if (!user) {
         method: 'POST',
         body: JSON.stringify({ rating: Number(rating), comment })
       });
-      showMsg('reviewMsg', data.message, 'success');
+      showMsg('reviewMsg', data.message + ' Added to Recommendations!', 'success');
+      localStorage.setItem('kg_review_ping', String(Date.now()));
       document.getElementById('comment').value = '';
       loadReviews();
       loadBook();

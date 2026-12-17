@@ -1,6 +1,6 @@
 /**
  * js/reader.js - Distraction-free Ebook Reader supporting local books (?id=),
- * live Project Gutenberg streaming (?gutenberg=), PDF download, themes, and chapter-end author reviews.
+ * live Project Gutenberg streaming (?gutenberg=), PDF download, themes, and real-time community reviews.
  */
 const params = new URLSearchParams(window.location.search);
 const bookId = params.get('id');
@@ -10,7 +10,6 @@ let readerData = null;
 let currentChapter = 0;
 let fontSize = 18;
 
-// Sync global theme toggle icon and initial reader theme
 applyTheme(getTheme());
 if (getTheme() === 'dark') {
   document.getElementById('themeSelect').value = 'night';
@@ -23,6 +22,11 @@ if (!bookId && !gutenbergId) {
   initReader();
 }
 
+document.getElementById('jumpReviewBtn').addEventListener('click', () => {
+  const panel = document.getElementById('readerReviewPanel');
+  if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
 async function initReader() {
   try {
     const endpoint = gutenbergId
@@ -34,7 +38,6 @@ async function initReader() {
     document.getElementById('readerAuthor').textContent = `${readerData.book.author} · ${readerData.format}`;
     document.title = `Reading: ${readerData.book.title} - KitabGhar`;
 
-    // Show PDF download button if user has full access
     if (readerData.fullAccess) {
       const pdfBtn = document.getElementById('downloadPdfBtn');
       pdfBtn.style.display = 'inline-flex';
@@ -57,7 +60,9 @@ async function initReader() {
         <div class="panel" style="padding:12px;">
           <iframe src="${readerData.fileUrl}" style="width:100%;height:78vh;border:none;border-radius:8px;" title="PDF Reader"></iframe>
         </div>
+        ${buildReaderReviewSection()}
       `;
+      bindReaderReviewPanel();
       return;
     }
 
@@ -109,6 +114,106 @@ async function handlePdfDownload() {
   }
 }
 
+function buildReaderReviewSection() {
+  const loggedIn = Boolean(getUser());
+  const nextQuery = gutenbergId ? `reader.html?gutenberg=${gutenbergId}` : `reader.html?id=${bookId}`;
+  return `
+    <section class="panel" id="readerReviewPanel" style="margin-top:36px;">
+      <h3 style="font-family:var(--serif);margin-bottom:4px;">Rate &amp; Share Comments</h3>
+      <p class="muted" style="font-size:0.86rem;margin-bottom:14px;">
+        Reviews on &ldquo;${escapeHtml(readerData.book.title)}&rdquo; update the Home <strong>Recommendations</strong> shelf in real time.
+      </p>
+      <div id="readerReviewsList" class="reviews" style="margin-bottom:16px;">
+        <p class="muted">Loading comments...</p>
+      </div>
+      <hr style="margin:16px 0; border:none; border-top:1px solid var(--border);" />
+      ${
+        loggedIn
+          ? `<div id="readerReviewMsg" class="msg"></div>
+             <form id="readerReviewForm">
+               <div class="form-group">
+                 <label for="readerRating">Rating (1-5)</label>
+                 <select id="readerRating">
+                   <option value="5">5 - Excellent</option>
+                   <option value="4">4 - Good</option>
+                   <option value="3">3 - Average</option>
+                   <option value="2">2 - Fair</option>
+                   <option value="1">1 - Needs Work</option>
+                 </select>
+               </div>
+               <div class="form-group">
+                 <label for="readerComment">Share Your Comment</label>
+                 <textarea id="readerComment" placeholder="Share your thoughts with other readers..."></textarea>
+               </div>
+               <button type="submit" class="btn" id="readerReviewSubmitBtn">Post Review &amp; Recommend</button>
+             </form>`
+          : `<a class="btn btn-soft" href="login.html?role=user&next=${encodeURIComponent(nextQuery)}">Sign In as Reader to Rate &amp; Comment</a>`
+      }
+    </section>
+  `;
+}
+
+async function loadReaderReviews() {
+  const container = document.getElementById('readerReviewsList');
+  if (!container) return;
+  try {
+    const endpoint = gutenbergId
+      ? `/discover/open-source/${gutenbergId}/reviews`
+      : `/books/${bookId}/reviews`;
+    const { reviews } = await api(endpoint);
+    if (!reviews || !reviews.length) {
+      container.innerHTML = '<p class="muted">No reader comments yet. Be the first to review!</p>';
+      return;
+    }
+    container.innerHTML = reviews.map((r) => `
+      <div class="review">
+        <div class="r-head">
+          <span class="r-name">${escapeHtml(r.user_name)}</span>
+          <span class="rating">&#9733; ${r.rating}/5</span>
+        </div>
+        <div>${escapeHtml(r.comment || '')}</div>
+        <div class="muted" style="font-size:0.78rem;margin-top:4px;">${escapeHtml((r.created_at || '').slice(0, 19).replace('T', ' '))}</div>
+      </div>
+    `).join('');
+  } catch {
+    container.innerHTML = '<p class="muted">Could not load comments right now.</p>';
+  }
+}
+
+function bindReaderReviewPanel() {
+  loadReaderReviews();
+  const reviewForm = document.getElementById('readerReviewForm');
+  if (!reviewForm) return;
+
+  reviewForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const submitBtn = document.getElementById('readerReviewSubmitBtn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Posting...';
+    try {
+      const endpoint = gutenbergId
+        ? `/discover/open-source/${gutenbergId}/reviews`
+        : `/books/${bookId}/reviews`;
+      const res = await api(endpoint, {
+        method: 'POST',
+        body: JSON.stringify({
+          rating: Number(document.getElementById('readerRating').value),
+          comment: document.getElementById('readerComment').value.trim()
+        })
+      });
+      showMsg('readerReviewMsg', res.message, 'success');
+      localStorage.setItem('kg_review_ping', String(Date.now()));
+      document.getElementById('readerComment').value = '';
+      await loadReaderReviews();
+    } catch (err) {
+      showMsg('readerReviewMsg', err.message, 'error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Post Review & Recommend';
+    }
+  });
+}
+
 function renderChapter() {
   const surface = document.getElementById('readerSurface');
   const ch = readerData.chapters[currentChapter];
@@ -135,42 +240,6 @@ function renderChapter() {
     `
     : '';
 
-  const isFinalChapter = currentChapter + 1 >= readerData.chapters.length && !readerData.previewOnly;
-  const isAuthorOriginal = bookId && readerData.book.source_type === 'local';
-  let endReviewHtml = '';
-
-  if (isFinalChapter && isAuthorOriginal) {
-    const loggedIn = Boolean(getUser());
-    endReviewHtml = `
-      <div class="panel" style="margin-top:36px;">
-        <h3 style="font-family:var(--serif);margin-bottom:6px;">Finished Reading? Review This Author&rsquo;s Book</h3>
-        <p class="muted" style="font-size:0.86rem;margin-bottom:14px;">Share your feedback on &ldquo;${escapeHtml(readerData.book.title)}&rdquo; directly with the author and community.</p>
-        ${
-          loggedIn
-            ? `<div id="readerReviewMsg" class="msg"></div>
-               <form id="readerReviewForm">
-                 <div class="form-group">
-                   <label for="readerRating">Rating (1-5)</label>
-                   <select id="readerRating">
-                     <option value="5">5 - Excellent</option>
-                     <option value="4">4 - Good</option>
-                     <option value="3">3 - Average</option>
-                     <option value="2">2 - Fair</option>
-                     <option value="1">1 - Needs Work</option>
-                   </select>
-                 </div>
-                 <div class="form-group">
-                   <label for="readerComment">Your Comment</label>
-                   <textarea id="readerComment" placeholder="What did you think of this story or guide?"></textarea>
-                 </div>
-                 <button type="submit" class="btn">Post Review</button>
-               </form>`
-            : `<a class="btn btn-soft" href="login.html?role=user&next=${encodeURIComponent('reader.html?id=' + bookId)}">Sign In as Reader to Leave a Review</a>`
-        }
-      </div>
-    `;
-  }
-
   const prevBtn = currentChapter > 0
     ? `<button class="btn btn-outline" id="prevChBtn">&larr; Previous Chapter</button>`
     : '<span></span>';
@@ -186,11 +255,11 @@ function renderChapter() {
       <h1 class="reader-chapter-title">${escapeHtml(ch.title)}</h1>
       <div class="reader-prose" style="font-size:${fontSize}px;">${paragraphs}</div>
       ${paywallHtml}
-      ${endReviewHtml}
       <div class="reader-nav">
         ${prevBtn}
         ${nextBtn}
       </div>
+      ${buildReaderReviewSection()}
     </article>
   `;
 
@@ -199,25 +268,7 @@ function renderChapter() {
   const nextEl = document.getElementById('nextChBtn');
   if (nextEl) nextEl.addEventListener('click', () => { currentChapter++; renderChapter(); window.scrollTo(0, 0); });
 
-  const reviewForm = document.getElementById('readerReviewForm');
-  if (reviewForm) {
-    reviewForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      try {
-        const res = await api(`/books/${bookId}/reviews`, {
-          method: 'POST',
-          body: JSON.stringify({
-            rating: Number(document.getElementById('readerRating').value),
-            comment: document.getElementById('readerComment').value.trim()
-          })
-        });
-        showMsg('readerReviewMsg', res.message + ' Thank you for reviewing!', 'success');
-      } catch (err) {
-        showMsg('readerReviewMsg', err.message, 'error');
-      }
-    });
-  }
-
+  bindReaderReviewPanel();
   syncProgress();
 }
 

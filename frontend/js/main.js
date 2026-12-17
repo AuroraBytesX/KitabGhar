@@ -60,22 +60,29 @@ async function loadCategories() {
 }
 
 function renderRatingMeta(b) {
-  if (b.source_type && b.source_type !== 'local') {
-    const meta = [b.pages ? `${b.pages} pp.` : '', b.published_year || ''].filter(Boolean).join(' · ');
-    return `<span class="muted" style="font-size:0.8rem;">${escapeHtml(meta || 'Library Edition')}</span>`;
-  }
   const count = Number(b.review_count || 0);
-  if (count === 0) {
-    return '<span class="muted" style="font-size:0.8rem;">Author Edition</span>';
+  if (count > 0) {
+    return `<span class="rating">&#9733; ${b.avg_rating} <span class="muted">(${count} review${count === 1 ? '' : 's'})</span></span>`;
   }
-  return `<span class="rating">&#9733; ${b.avg_rating} <span class="muted">(${count})</span></span>`;
+  const meta = [b.pages ? `${b.pages} pp.` : '', b.published_year || ''].filter(Boolean).join(' · ');
+  return `<span class="muted" style="font-size:0.8rem;">${escapeHtml(meta || 'Library Edition')}</span>`;
 }
 
-function renderBookCard(b) {
+function renderBookCard(b, showLatestReview = false) {
   const canOpenDirectly = b.has_access || Number(b.price || 0) <= 0;
   const readBtn = b.file_path
     ? `<a class="btn btn-sm ${canOpenDirectly ? '' : 'btn-soft'}" href="reader.html?id=${b.id}">${canOpenDirectly ? 'Read' : 'Sample'}</a>`
     : '';
+  const reviewQuote = showLatestReview && b.latest_reviewer_name
+    ? `<div style="font-size:0.78rem;padding:7px 9px;border-radius:7px;background:var(--primary-soft);color:var(--ink);">
+         <strong style="color:var(--primary);">&#9733; ${b.latest_review_rating}/5 by ${escapeHtml(b.latest_reviewer_name)}</strong>${
+           b.latest_review_comment
+             ? `: &ldquo;${escapeHtml(b.latest_review_comment.slice(0, 80))}${b.latest_review_comment.length > 80 ? '...' : ''}&rdquo;`
+             : ''
+         }
+       </div>`
+    : '';
+
   return `
     <article class="book-card">
       <div class="book-card-top">
@@ -88,6 +95,7 @@ function renderBookCard(b) {
         </div>
       </div>
       <div class="desc">${escapeHtml((b.description || '').slice(0, 115))}${(b.description || '').length > 115 ? '...' : ''}</div>
+      ${reviewQuote}
       <div class="meta">
         ${renderRatingMeta(b)}
         <div style="display:flex;gap:6px;">
@@ -104,15 +112,32 @@ async function loadRecommendations() {
     const data = await api('/recommendations');
     if (!data.books || !data.books.length) return;
     document.getElementById('recSection').style.display = 'block';
-    document.getElementById('recHeading').textContent = data.personalized ? 'Recommended for You' : 'Featured Editions';
-    document.getElementById('recSub').textContent = data.personalized
-      ? 'Matched to your reading shelf'
-      : 'Full-length classics & open editions';
-    document.getElementById('recContainer').innerHTML = data.books.map(renderBookCard).join('');
+    if (data.hasCommunityReviews) {
+      document.getElementById('recHeading').textContent = 'Recommended · Recently Reviewed';
+      document.getElementById('recSub').textContent = 'Live reader reviews & personalized picks';
+    } else {
+      document.getElementById('recHeading').textContent = data.personalized ? 'Recommended for You' : 'Featured Editions';
+      document.getElementById('recSub').textContent = data.personalized
+        ? 'Matched to your reading shelf'
+        : 'Full-length classics & open editions';
+    }
+    document.getElementById('recContainer').innerHTML = data.books.map((b) => renderBookCard(b, true)).join('');
   } catch (e) {
     console.error('Recommendations error', e);
   }
 }
+
+// Real-time refresh when reviews are posted in another tab or window, plus periodic background sync
+window.addEventListener('storage', (e) => {
+  if (e.key === 'kg_review_ping') {
+    loadRecommendations();
+    loadBooks();
+  }
+});
+window.addEventListener('focus', () => loadRecommendations());
+setInterval(() => {
+  if (!document.hidden) loadRecommendations();
+}, 12000);
 
 async function loadBooks() {
   const container = document.getElementById('booksContainer');

@@ -247,10 +247,30 @@ router.get('/books', optionalAuth, (req, res) => {
   res.json({ books: enriched });
 });
 
-// GET /api/recommendations - Personalized for logged-in user, top-rated for guests
+// GET /api/recommendations - Real-time community reviewed books + personalized recommendations
 router.get('/recommendations', optionalAuth, (req, res) => {
-  let books = [];
-  if (req.user) {
+  const selectFields = `
+    SELECT e.*, c.name as category_name,
+      (SELECT ROUND(AVG(rating),1) FROM reviews r WHERE r.ebook_id = e.id) as avg_rating,
+      (SELECT COUNT(*) FROM reviews r WHERE r.ebook_id = e.id) as review_count,
+      (SELECT r.comment FROM reviews r WHERE r.ebook_id = e.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1) as latest_review_comment,
+      (SELECT r.rating FROM reviews r WHERE r.ebook_id = e.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1) as latest_review_rating,
+      (SELECT u.name FROM reviews r JOIN users u ON u.id = r.user_id WHERE r.ebook_id = e.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1) as latest_reviewer_name,
+      (SELECT MAX(r.created_at) FROM reviews r WHERE r.ebook_id = e.id) as latest_review_at
+  `;
+
+  // 1. Real-time: prioritize recently reviewed & rated books so new reader comments appear immediately
+  let books = all(
+    `${selectFields}
+     FROM ebooks e
+     LEFT JOIN categories c ON e.category_id = c.id
+     WHERE EXISTS (SELECT 1 FROM reviews r WHERE r.ebook_id = e.id)
+     ORDER BY latest_review_at DESC, COALESCE(avg_rating, 0) DESC
+     LIMIT 4`
+  );
+
+  // 2. Personalized fill from user's preferred categories if < 4 reviewed books
+  if (books.length < 4 && req.user) {
     const preferredCats = all(
       `SELECT DISTINCT e.category_id
        FROM ebooks e
@@ -265,29 +285,30 @@ router.get('/recommendations', optionalAuth, (req, res) => {
     ).map((r) => r.category_id);
 
     if (preferredCats.length > 0) {
+      const existingIds = books.map((b) => b.id);
+      const notInSql = existingIds.length ? `AND e.id NOT IN (${existingIds.join(',')})` : '';
       const placeholders = preferredCats.map(() => '?').join(',');
-      books = all(
-        `SELECT e.*, c.name as category_name,
-          (SELECT ROUND(AVG(rating),1) FROM reviews r WHERE r.ebook_id = e.id) as avg_rating,
-          (SELECT COUNT(*) FROM reviews r WHERE r.ebook_id = e.id) as review_count
+      const personalFill = all(
+        `${selectFields}
          FROM ebooks e
          LEFT JOIN categories c ON e.category_id = c.id
          WHERE e.category_id IN (${placeholders})
+           ${notInSql}
            AND e.id NOT IN (SELECT ebook_id FROM purchases WHERE user_id = ?)
          ORDER BY COALESCE(avg_rating, 4.0) DESC, e.id DESC
-         LIMIT 4`,
-        [...preferredCats, req.user.id]
+         LIMIT ?`,
+        [...preferredCats, req.user.id, 4 - books.length]
       );
+      books = books.concat(personalFill);
     }
   }
 
+  // 3. Fallback fill with featured catalog books
   if (books.length < 4) {
     const existingIds = books.map((b) => b.id);
     const excludeSql = existingIds.length ? `WHERE e.id NOT IN (${existingIds.join(',')})` : '';
     const fill = all(
-      `SELECT e.*, c.name as category_name,
-        (SELECT ROUND(AVG(rating),1) FROM reviews r WHERE r.ebook_id = e.id) as avg_rating,
-        (SELECT COUNT(*) FROM reviews r WHERE r.ebook_id = e.id) as review_count
+      `${selectFields}
        FROM ebooks e
        LEFT JOIN categories c ON e.category_id = c.id
        ${excludeSql}
@@ -300,6 +321,7 @@ router.get('/recommendations', optionalAuth, (req, res) => {
 
   res.json({
     personalized: Boolean(req.user),
+    hasCommunityReviews: books.some((b) => Number(b.review_count || 0) > 0),
     books
   });
 });
@@ -577,18 +599,15 @@ router.get('/books/:id/reviews', (req, res) => {
   res.json({ reviews });
 });
 
-// POST /api/books/:id/reviews (logged in users, only for author-written/KitabGhar manuscripts)
+// POST /api/books/:id/reviews (logged in users - available on all library books)
 router.post('/books/:id/reviews', authenticate, (req, res) => {
   const { rating, comment } = req.body;
   const ebookId = Number(req.params.id);
   if (!rating || Number(rating) < 1 || Number(rating) > 5) {
     return res.status(400).json({ message: 'Rating must be between 1 and 5' });
   }
-  const book = get('SELECT id, source_type FROM ebooks WHERE id = ?', [ebookId]);
+  const book = get('SELECT id FROM ebooks WHERE id = ?', [ebookId]);
   if (!book) return res.status(404).json({ message: 'Book not found' });
-  if (book.source_type && book.source_type !== 'local') {
-    return res.status(400).json({ message: 'Reviews are reserved for original author-published books on KitabGhar' });
-  }
 
   const existing = get('SELECT id FROM reviews WHERE user_id = ? AND ebook_id = ?', [req.user.id, ebookId]);
   if (existing) {

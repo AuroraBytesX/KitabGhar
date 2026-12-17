@@ -309,6 +309,50 @@ router.get('/discover/open-source', async (req, res) => {
   }
 });
 
+async function ensureGutenbergBook(gid, userId, categoryId = 3) {
+  const existing = get("SELECT id FROM ebooks WHERE source_type = 'gutendex' AND external_id = ?", [String(gid)]);
+  if (existing) return { bookId: existing.id, alreadyExisted: true };
+
+  let meta = null;
+  try {
+    const metaResp = await fetch(`https://gutendex.com/books/${gid}/`, { signal: AbortSignal.timeout(7000) });
+    if (metaResp.ok) meta = await metaResp.json();
+  } catch {}
+
+  const fallback = GUTENDEX_FALLBACK.find((b) => b.gutenberg_id === gid);
+  const rawText = await fetchGutenbergText(gid, meta);
+
+  const chapters = splitGutenbergChapters(rawText);
+  const formatted = chapters.map((c) => `=== ${c.title} ===\n\n${c.content}`).join('\n\n');
+  const filename = `gutenberg-${gid}.txt`;
+  fs.writeFileSync(path.join(UPLOAD_DIR, filename), formatted, 'utf-8');
+
+  const title = String((meta && meta.title) || (fallback && fallback.title) || `Project Gutenberg #${gid}`).slice(0, 220);
+  const author = (meta && (meta.authors || []).map((a) => a.name).join(', ')) || (fallback && fallback.author) || 'Public Domain';
+  const subjects = ((meta && meta.subjects) || (fallback && fallback.subjects) || []).slice(0, 4).join(' • ');
+  const coverUrl = (meta && meta.formats && meta.formats['image/jpeg']) || `https://www.gutenberg.org/cache/epub/${gid}/pg${gid}.cover.medium.jpg`;
+
+  const bookId = run(
+    `INSERT INTO ebooks
+      (title, author, category_id, description, price, is_open_source, cover_color, published_year, pages, source_type, external_id, external_url, file_path, cover_url, uploaded_by)
+     VALUES (?, ?, ?, ?, 0, 1, '#0F5C54', 'Public Domain', ?, 'gutendex', ?, ?, ?, ?, ?)`,
+    [
+      title,
+      author,
+      Number(categoryId) || 3,
+      `Open-source edition from Project Gutenberg (#${gid}). ${subjects}`,
+      Math.max(40, chapters.length * 14),
+      String(gid),
+      `https://www.gutenberg.org/ebooks/${gid}`,
+      filename,
+      coverUrl,
+      userId || null
+    ]
+  );
+
+  return { bookId, alreadyExisted: false };
+}
+
 // GET /api/discover/open-source/:gutenbergId/read - Read live Project Gutenberg book directly in Reader
 router.get('/discover/open-source/:gutenbergId/read', async (req, res) => {
   try {
@@ -322,10 +366,12 @@ router.get('/discover/open-source/:gutenbergId/read', async (req, res) => {
     const fallback = GUTENDEX_FALLBACK.find((b) => b.gutenberg_id === gid);
     const rawText = await fetchGutenbergText(gid, meta);
     const chapters = splitGutenbergChapters(rawText);
+    const existing = get("SELECT id FROM ebooks WHERE source_type = 'gutendex' AND external_id = ?", [String(gid)]);
 
     res.json({
       book: {
         id: gid,
+        local_book_id: existing ? existing.id : null,
         title: (meta && meta.title) || (fallback && fallback.title) || `Project Gutenberg #${gid}`,
         author: (meta && (meta.authors || []).map((a) => a.name).join(', ')) || (fallback && fallback.author) || 'Public Domain',
         category_name: 'Project Gutenberg (Open Source)',
@@ -344,6 +390,55 @@ router.get('/discover/open-source/:gutenbergId/read', async (req, res) => {
   }
 });
 
+// GET /api/discover/open-source/:gutenbergId/reviews - Read community reviews for a Gutenberg book
+router.get('/discover/open-source/:gutenbergId/reviews', (req, res) => {
+  const gid = String(req.params.gutenbergId);
+  const existing = get("SELECT id FROM ebooks WHERE source_type = 'gutendex' AND external_id = ?", [gid]);
+  if (!existing) return res.json({ bookId: null, reviews: [] });
+
+  const reviews = all(
+    `SELECT r.*, u.name as user_name
+     FROM reviews r JOIN users u ON r.user_id = u.id
+     WHERE r.ebook_id = ? ORDER BY r.created_at DESC`,
+    [existing.id]
+  );
+  res.json({ bookId: existing.id, reviews });
+});
+
+// POST /api/discover/open-source/:gutenbergId/reviews - Review any live Gutenberg book (auto-indexes into catalog)
+router.post('/discover/open-source/:gutenbergId/reviews', authenticate, async (req, res) => {
+  try {
+    const gid = Number(req.params.gutenbergId);
+    const { rating, comment } = req.body;
+    if (!gid) return res.status(400).json({ message: 'Invalid Gutenberg book ID' });
+    if (!rating || Number(rating) < 1 || Number(rating) > 5) {
+      return res.status(400).json({ message: 'Rating must be between 1 and 5' });
+    }
+
+    const { bookId } = await ensureGutenbergBook(gid, req.user.id, 3);
+    const existingRev = get('SELECT id FROM reviews WHERE user_id = ? AND ebook_id = ?', [req.user.id, bookId]);
+    if (existingRev) {
+      run('UPDATE reviews SET rating = ?, comment = ?, created_at = CURRENT_TIMESTAMP WHERE id = ?', [
+        Number(rating),
+        comment || '',
+        existingRev.id
+      ]);
+      return res.json({ message: 'Review updated and added to Recommendations!', bookId });
+    }
+
+    run('INSERT INTO reviews (user_id, ebook_id, rating, comment) VALUES (?, ?, ?, ?)', [
+      req.user.id,
+      bookId,
+      Number(rating),
+      comment || ''
+    ]);
+    res.status(201).json({ message: 'Review posted and featured in Recommendations!', bookId });
+  } catch (err) {
+    console.error('Gutenberg review error:', err.message);
+    res.status(502).json({ message: 'Failed to save review: ' + err.message });
+  }
+});
+
 // POST /api/discover/open-source/import - Save a Project Gutenberg book into local KitabGhar SQLite + uploads
 router.post('/discover/open-source/import', authenticate, async (req, res) => {
   try {
@@ -351,49 +446,10 @@ router.post('/discover/open-source/import', authenticate, async (req, res) => {
     const gid = Number(gutenberg_id);
     if (!gid) return res.status(400).json({ message: 'gutenberg_id is required' });
 
-    const existing = get("SELECT id FROM ebooks WHERE source_type = 'gutendex' AND external_id = ?", [String(gid)]);
-    if (existing) {
-      return res.json({ message: 'Already in KitabGhar catalog', bookId: existing.id });
+    const { bookId, alreadyExisted } = await ensureGutenbergBook(gid, req.user.id, category_id || 3);
+    if (alreadyExisted) {
+      return res.json({ message: 'Already in KitabGhar catalog', bookId });
     }
-
-    let meta = null;
-    try {
-      const metaResp = await fetch(`https://gutendex.com/books/${gid}/`, { signal: AbortSignal.timeout(7000) });
-      if (metaResp.ok) meta = await metaResp.json();
-    } catch {}
-
-    const fallback = GUTENDEX_FALLBACK.find((b) => b.gutenberg_id === gid);
-    const rawText = await fetchGutenbergText(gid, meta);
-
-    const chapters = splitGutenbergChapters(rawText);
-    const formatted = chapters.map((c) => `=== ${c.title} ===\n\n${c.content}`).join('\n\n');
-    const filename = `gutenberg-${gid}.txt`;
-    fs.writeFileSync(path.join(UPLOAD_DIR, filename), formatted, 'utf-8');
-
-    const title = String((meta && meta.title) || (fallback && fallback.title) || `Project Gutenberg #${gid}`).slice(0, 220);
-    const author = (meta && (meta.authors || []).map((a) => a.name).join(', ')) || (fallback && fallback.author) || 'Public Domain';
-    const subjects = ((meta && meta.subjects) || (fallback && fallback.subjects) || []).slice(0, 4).join(' • ');
-    const coverUrl = (meta && meta.formats && meta.formats['image/jpeg']) || `https://www.gutenberg.org/cache/epub/${gid}/pg${gid}.cover.medium.jpg`;
-    const catId = category_id ? Number(category_id) : 3;
-
-    const bookId = run(
-      `INSERT INTO ebooks
-        (title, author, category_id, description, price, is_open_source, cover_color, published_year, pages, source_type, external_id, external_url, file_path, cover_url, uploaded_by)
-       VALUES (?, ?, ?, ?, 0, 1, '#0F5C54', 'Public Domain', ?, 'gutendex', ?, ?, ?, ?, ?)`,
-      [
-        title,
-        author,
-        catId,
-        `Imported open-source edition from Project Gutenberg (#${gid}). ${subjects}`,
-        Math.max(40, chapters.length * 14),
-        String(gid),
-        `https://www.gutenberg.org/ebooks/${gid}`,
-        filename,
-        coverUrl,
-        req.user.id
-      ]
-    );
-
     res.status(201).json({ message: 'Imported open-source ebook into KitabGhar!', bookId });
   } catch (err) {
     console.error('Import error:', err.message);
